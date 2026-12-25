@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test-and-validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install CPU dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install "tensorflow-cpu>=2.16" "numpy>=1.26" "pandas>=2.1" "matplotlib>=3.8" "pytest>=8.0" "nbformat>=5.9" "pillow>=10.0"
+          pip install --no-deps -e .
+
+      - name: Run pytest suite
+        run: pytest -v
+
+      - name: Smoke-test synthetic benchmark CLI
+        run: python -m recsys.benchmark --dataset synthetic --epochs 3 --autorec-epochs 10
+
+      - name: Validate Jupyter notebooks parse cleanly
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import nbformat
+
+          nbs = sorted(Path(".").rglob("*.ipynb"))
+          assert len(nbs) >= 3, f"Expected >= 3 notebooks, found {len(nbs)}"
+          for nb_path in nbs:
+              nb = nbformat.read(nb_path, as_version=4)
+              nbformat.validate(nb)
+              print(f"OK: {nb_path} ({len(nb.cells)} cells)")
+          PY
+
+      - name: Check READMEs have zero raw LaTeX delimiters
+        run: |
+          if grep -rnE '\$|\\' README.md AutoRec/README.md Wide_and_Deep/README.md; then
+            echo "ERROR: Raw '$' or '\\' found in README markdown (breaks GitHub Mobile rendering)."
+            exit 1
+          fi
+          echo "OK: Zero raw LaTeX delimiters in READMEs."
