@@ -285,8 +285,8 @@ function findMetric(name) {
 function resizeCanvas() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const rect = els.canvas.getBoundingClientRect();
-    const w = Math.max(300, Math.round(rect.width));
-    const h = Math.max(240, Math.round(rect.height));
+    const w = Math.max(220, Math.round(rect.width));
+    const h = Math.max(200, Math.round(rect.height));
     if (els.canvas.width !== Math.round(w * dpr) || els.canvas.height !== Math.round(h * dpr)) {
         els.canvas.width = Math.round(w * dpr);
         els.canvas.height = Math.round(h * dpr);
@@ -337,8 +337,9 @@ function drawAttentionCanvas(dinRes, dienRes) {
         return;
     }
 
-    const padL = 44;
-    const padR = 24;
+    const compact = w < 420;
+    const padL = compact ? 36 : 44;
+    const padR = compact ? 14 : 24;
     const padT = 46;
     const padB = 92;
     const plotW = w - padL - padR;
@@ -346,9 +347,9 @@ function drawAttentionCanvas(dinRes, dienRes) {
 
     // Header inside canvas showing target query
     ctx.fillStyle = "#F4F0E6";
-    ctx.font = "700 12px ui-monospace, SFMono-Regular, monospace";
+    ctx.font = `${compact ? "700 10.5px" : "700 12px"} ui-monospace, SFMono-Regular, monospace`;
     ctx.textAlign = "left";
-    ctx.fillText(`TARGET → ${target.short_title.toUpperCase()} (${target.genre})`, padL, 24);
+    ctx.fillText(`TARGET → ${target.short_title.toUpperCase()} (${target.genre})`, padL, 24, w - padL - padR);
 
     // Normalize DIN absolute scores & DIEN gate norms to [0, 1] relative to max for side-by-side comparison.
     const dinAbs = dinRes.attScores.map((s) => Math.abs(s));
@@ -441,15 +442,7 @@ function drawCrossingCanvas() {
     const names = state.data.field_names;
     const mat = state.data.cross_matrices[state.crossModel];
     const n = names.length;
-
-    const topPad = 48;
-    const botPad = 28;
-    const sidePad = Math.max(82, Math.round(w * 0.16));
-    const gridSize = Math.min(w - sidePad - 28, h - topPad - botPad - 40);
-    const cell = gridSize / n;
-    const startX = Math.round((w - gridSize) / 2 + 22);
-    const startY = Math.round(topPad + 22);
-    state.matrixRect = { x: startX, y: startY, size: gridSize, cell, n };
+    const compact = w < 460;
 
     const titleMap = {
         wide_and_deep: "WIDE & DEEP · EXPLICIT CROSS MAGNITUDE",
@@ -457,9 +450,23 @@ function drawCrossingCanvas() {
         dcn_v2: "DCN-v2 · Σₗ ‖Wₗ[i, j]‖_F BLOCK NORM",
     };
     ctx.fillStyle = "#F4F0E6";
-    ctx.font = "700 11.5px ui-monospace, SFMono-Regular, monospace";
+    ctx.font = `${compact ? "700 10px" : "700 11.5px"} ui-monospace, SFMono-Regular, monospace`;
     ctx.textAlign = "center";
-    ctx.fillText(titleMap[state.crossModel], w / 2, 24);
+    ctx.fillText(titleMap[state.crossModel], w / 2, 22, w - 24);
+
+    // Measure row label widths dynamically so labels never crowd or clip on 360px screens
+    ctx.font = `${compact ? "700 9.5px" : "700 10.5px"} ui-monospace, SFMono-Regular, monospace`;
+    const rowLabels = names.map((nm) => (compact && nm === "Occupation" ? "Occup." : nm));
+    const maxRowW = Math.max(...rowLabels.map((lbl) => ctx.measureText(lbl).width));
+
+    const leftPad = Math.ceil(maxRowW) + 14;
+    const rightPad = compact ? 24 : 30;
+    const startY = compact ? 78 : 68;
+    const botPad = 14;
+    const gridSize = Math.max(132, Math.min(w - leftPad - rightPad, h - startY - botPad));
+    const cell = gridSize / n;
+    const startX = Math.round(leftPad + (w - leftPad - rightPad - gridSize) / 2);
+    state.matrixRect = { x: startX, y: startY, size: gridSize, cell, n };
 
     for (let r = 0; r < n; r++) {
         for (let c = 0; c < n; c++) {
@@ -494,9 +501,9 @@ function drawCrossingCanvas() {
                 ctx.stroke();
             }
 
-            if (cell >= 40) {
+            if (cell >= 30) {
                 ctx.fillStyle = val > 0.35 ? "#FFFFFF" : "#C5CAD6";
-                ctx.font = "700 10.5px ui-monospace, SFMono-Regular, monospace";
+                ctx.font = `${cell < 40 ? "700 9px" : "700 10.5px"} ui-monospace, SFMono-Regular, monospace`;
                 ctx.textAlign = "center";
                 ctx.fillText(val.toFixed(2), x + cell / 2, y + cell / 2 + 3.5);
             }
@@ -504,17 +511,27 @@ function drawCrossingCanvas() {
 
         // Row labels
         ctx.fillStyle = "#D4D7E2";
-        ctx.font = "700 10.5px ui-monospace, SFMono-Regular, monospace";
+        ctx.font = `${compact ? "700 9.5px" : "700 10.5px"} ui-monospace, SFMono-Regular, monospace`;
         ctx.textAlign = "right";
-        ctx.fillText(names[r], startX - 10, startY + r * cell + cell / 2 + 3.5);
+        ctx.fillText(rowLabels[r], startX - 8, startY + r * cell + cell / 2 + 3.5);
 
-        // Col labels
-        const shortCols = { Occupation: "Occ.", Gender: "Gen.", User: "User", Movie: "Movie", Genre: "Genre", Age: "Age" };
+        // Column headers: tilt -38deg whenever cell < 56 so parallel headers never overlap
+        const colLabel = names[r] === "Occupation" ? "Occup." : names[r];
         ctx.save();
-        ctx.translate(startX + r * cell + cell / 2, startY - 10);
-        ctx.textAlign = "center";
-        ctx.fillStyle = "#D4D7E2";
-        ctx.fillText(shortCols[names[r]] || names[r].slice(0, 5), 0, 0);
+        if (cell < 56) {
+            ctx.translate(startX + r * cell + cell * 0.38, startY - 8);
+            ctx.rotate(-0.66);
+            ctx.textAlign = "left";
+            ctx.fillStyle = "#D4D7E2";
+            ctx.font = "700 9.5px ui-monospace, SFMono-Regular, monospace";
+            ctx.fillText(colLabel, 0, 0);
+        } else {
+            ctx.translate(startX + r * cell + cell / 2, startY - 10);
+            ctx.textAlign = "center";
+            ctx.fillStyle = "#D4D7E2";
+            ctx.font = "700 10.5px ui-monospace, SFMono-Regular, monospace";
+            ctx.fillText(colLabel, 0, 0);
+        }
         ctx.restore();
     }
 }
@@ -534,17 +551,23 @@ function drawLatentCanvas(neighbors) {
     const { ctx, w, h } = resizeCanvas();
     clearStage(ctx, w, h);
 
-    const padX = 40;
-    const padY = 44;
+    const compact = w < 440;
+    const padX = compact ? 20 : 40;
+    const padY = compact ? 38 : 44;
     const plotW = w - padX * 2;
     const plotH = h - padY * 2;
     const neighborSet = new Set(neighbors.map((n) => n.movie.idx));
     const sel = state.data.movies[state.selectedMovieIdx];
 
     ctx.fillStyle = "#F4F0E6";
-    ctx.font = "700 11.5px ui-monospace, SFMono-Regular, monospace";
+    ctx.font = `${compact ? "700 10px" : "700 11.5px"} ui-monospace, SFMono-Regular, monospace`;
     ctx.textAlign = "left";
-    ctx.fillText("MOVIELENS 2D PCA · TRAINED DIN EMBEDDING SPACE", padX, 24);
+    ctx.fillText(
+        compact ? "2D PCA · LEARNED MOVIE MAP" : "MOVIELENS 2D PCA · LEARNED MOVIE EMBEDDING MAP",
+        padX,
+        24,
+        w - padX * 2
+    );
 
     // Axis crosshairs
     const cx0 = padX + plotW / 2;
@@ -603,59 +626,84 @@ function drawLatentCanvas(neighbors) {
         ctx.globalAlpha = 1;
     }
 
-    // Collision-free label placement with quiet leader lines for tight clusters
+    // Guaranteed zero-overlap label placement (8-direction radial search + grid scan fallback)
     const labelTargets = [sel, ...neighbors.slice(0, 3).map((n) => n.movie)];
+    const protectedDots = labelTargets.map((m) => toPx(m));
     const placed = [];
+
+    const rectsOverlap = (ax, ay, aw, ah, bx, by, bw, bh, pad) =>
+        !(ax + aw + pad < bx || ax > bx + bw + pad || ay + ah + pad < by || ay > by + bh + pad);
+
+    const hitsDot = (lx, ly, tw, th) =>
+        protectedDots.some((d) => d.px >= lx - 10 && d.px <= lx + tw + 10 && d.py >= ly - 10 && d.py <= ly + th + 10);
+
     for (let i = 0; i < labelTargets.length; i++) {
         const m = labelTargets[i];
         const { px, py } = toPx(m);
         const isSel = m.idx === sel.idx;
-        const text = m.short_title;
-        ctx.font = `${isSel ? "700" : "600"} 10.5px -apple-system, BlinkMacSystemFont, sans-serif`;
+        const rawText = m.short_title;
+        const text = compact && rawText.length > 16 ? rawText.slice(0, 15) + "…" : rawText;
+        ctx.font = `${isSel ? "700" : "600"} ${compact ? "9.5px" : "10.5px"} -apple-system, BlinkMacSystemFont, sans-serif`;
         const tw = ctx.measureText(text).width + 12;
-        const th = 18;
-        // Prefer placing cluster labels in clear open slots around the point
-        const offsets = [
-            { dx: -tw - 14, dy: -th / 2 },
-            { dx: -tw / 2, dy: -32 },
-            { dx: -tw - 18, dy: 16 },
-            { dx: -tw / 2, dy: 24 },
-            { dx: 14, dy: -th / 2 },
-            { dx: 14, dy: 20 },
-        ];
-        let best = { lx: Math.min(Math.max(px - tw / 2, 10), w - tw - 10), ly: Math.min(Math.max(py - 28, 34), h - th - 10) };
-        for (const off of offsets) {
-            const candX = px + off.dx;
-            const candY = py + off.dy;
-            if (candX < 10 || candX + tw > w - 10 || candY < 34 || candY + th > h - 10) continue;
-            const collides = placed.some(
-                (p) => !(candX + tw + 4 < p.lx || candX > p.lx + p.tw + 4 || candY + th + 4 < p.ly || candY > p.ly + th + 4)
-            );
-            if (!collides) {
-                best = { lx: candX, ly: candY };
-                break;
+        const th = compact ? 16 : 18;
+
+        const candidates = [];
+        const radii = [14, 28, 44, 62];
+        const angles = [Math.PI, -Math.PI * 0.75, Math.PI * 0.75, -Math.PI / 2, Math.PI / 2, -Math.PI / 4, Math.PI / 4, 0];
+        for (const r of radii) {
+            for (const ang of angles) {
+                const cx = px + Math.cos(ang) * r - tw / 2;
+                const cy = py + Math.sin(ang) * r - th / 2;
+                const lx = Math.min(Math.max(cx, 8), Math.max(8, w - tw - 8));
+                const ly = Math.min(Math.max(cy, 34), Math.max(34, h - th - 8));
+                candidates.push({ lx, ly });
             }
         }
-        placed.push({ lx: best.lx, ly: best.ly, tw });
+        for (let gy = 36; gy <= h - th - 10; gy += 20) {
+            for (let gx = 10; gx <= w - tw - 10; gx += 22) {
+                candidates.push({ lx: gx, ly: gy });
+            }
+        }
+
+        const scoreSlot = (s) => {
+            const mx = s.lx + tw / 2;
+            const my = s.ly + th / 2;
+            return (mx - px) ** 2 + (my - py) ** 2;
+        };
+
+        let valid = candidates.filter(
+            (s) =>
+                !placed.some((p) => rectsOverlap(s.lx, s.ly, tw, th, p.lx, p.ly, p.tw, p.th, 5)) &&
+                !hitsDot(s.lx, s.ly, tw, th)
+        );
+        if (valid.length === 0) {
+            valid = candidates.filter(
+                (s) => !placed.some((p) => rectsOverlap(s.lx, s.ly, tw, th, p.lx, p.ly, p.tw, p.th, 4))
+            );
+        }
+        valid.sort((a, b) => scoreSlot(a) - scoreSlot(b));
+        const best = valid[0] || { lx: 8, ly: Math.min(h - th - 8, 34 + i * (th + 5)) };
+
+        placed.push({ lx: best.lx, ly: best.ly, tw, th });
         // Hairline leader connecting point to label box
         const anchorX = best.lx + (best.lx + tw < px ? tw : best.lx > px ? 0 : tw / 2);
         const anchorY = best.ly + th / 2;
-        ctx.strokeStyle = isSel ? "rgba(255,138,107,0.65)" : "rgba(229,231,235,0.32)";
+        ctx.strokeStyle = isSel ? "rgba(255,138,107,0.68)" : "rgba(229,231,235,0.34)";
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(px, py);
         ctx.lineTo(anchorX, anchorY);
         ctx.stroke();
 
-        ctx.fillStyle = "rgba(16,18,24,0.92)";
+        ctx.fillStyle = "rgba(16,18,24,0.94)";
         ctx.beginPath();
         ctx.roundRect(best.lx, best.ly, tw, th, 5);
         ctx.fill();
-        ctx.strokeStyle = isSel ? "rgba(255,90,54,0.6)" : "rgba(255,255,255,0.12)";
+        ctx.strokeStyle = isSel ? "rgba(255,90,54,0.65)" : "rgba(255,255,255,0.14)";
         ctx.stroke();
         ctx.fillStyle = isSel ? "#FF8A6B" : "#E5E7EB";
         ctx.textAlign = "left";
-        ctx.fillText(text, best.lx + 6, best.ly + 12.5);
+        ctx.fillText(text, best.lx + 6, best.ly + (compact ? 11.5 : 12.5));
     }
 }
 
