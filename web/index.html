@@ -7,7 +7,7 @@
     <title>RecSys-tf2 | Kerwin Studio</title>
     <meta name="description" content="Interactive MovieLens recommender workbench running real exported TensorFlow 2 DIN/DIEN attention, feature-cross heatmaps, and latent embeddings directly in the browser." />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='0.5' y='0.5' width='31' height='31' rx='7.5' fill='%232B2266' stroke='%23F5F3FF' stroke-opacity='0.2'/%3E%3Ccircle cx='8.5' cy='12' r='2.8' fill='%2338BDF8'/%3E%3Cpath d='M5.2 20.5 A3.8 3.8 0 0 1 11.8 20.5' fill='%2338BDF8' opacity='0.9'/%3E%3Cg stroke='%23F5F3FF' stroke-opacity='0.42' stroke-width='1.1' stroke-linecap='round'%3E%3Cline x1='12.5' y1='13' x2='15.8' y2='9.8'/%3E%3Cline x1='12.5' y1='15.6' x2='15.8' y2='15.6'/%3E%3Cline x1='12.5' y1='18.2' x2='15.8' y2='21.2'/%3E%3C/g%3E%3Crect x='16.3' y='7' width='11.4' height='4.5' rx='1.5' fill='%23FF5A36'/%3E%3Ccircle cx='25.5' cy='9.25' r='0.95' fill='%23F5F3FF'/%3E%3Crect x='16.3' y='13.3' width='9.7' height='4.2' rx='1.5' fill='%23F5F3FF' opacity='0.9'/%3E%3Crect x='16.3' y='19.3' width='7.4' height='4' rx='1.5' fill='%23F5F3FF' opacity='0.34'/%3E%3C/svg%3E" />
-    <link rel="stylesheet" href="style.css?v=1" />
+    <link rel="stylesheet" href="style.css?v=2" />
 </head>
 
 <body>
@@ -202,7 +202,7 @@
                     <span class="arch-kicker teal">Following shifting tastes</span>
                     <h3>DIN (2018) · DIEN (2019)</h3>
                     <p>Re-weights past watches for the specific candidate movie first (DIN), then adds a time-aware gate (DIEN) so newer tastes override stale ones.</p>
-                    <div class="arch-eq"><span class="sym-cyan">u′<sub>t</sub></span> = <span class="sym-orange">α<sub>t</sub></span> · u<sub>t</sub>,  s<sub>t</sub> = (1 − <span class="sym-cyan">u′<sub>t</sub></span>) ⊙ s<sub>t−1</sub> + <span class="sym-cyan">u′<sub>t</sub></span> ⊙ s̃<sub>t</sub></div>
+                    <div class="arch-eq"><span class="sym-cyan">u′<sub>t</sub></span> = <span class="sym-orange">α<sub>t</sub></span> · u<sub>t</sub><br />s<sub>t</sub> = (1 − <span class="sym-cyan">u′<sub>t</sub></span>) ⊙ s<sub>t−1</sub> + <span class="sym-cyan">u′<sub>t</sub></span> ⊙ s̃<sub>t</sub></div>
                     <p class="arch-key"><span class="sym-orange">α<sub>t</sub></span> = match to candidate · <span class="sym-cyan">u′<sub>t</sub></span> = memory update gate</p>
                 </article>
             </div>
@@ -257,7 +257,7 @@ python -m recsys.benchmark --dataset ml-100k --epochs 8 --export-web web/data/mo
         </footer>
     </div>
 
-    <script type="module" src="index.js?v=1"></script>
+    <script type="module" src="index.js?v=2"></script>
 </body>
 
 </html>
