@@ -1,5 +1,4 @@
-tensorflow>=2.0
-wget
-numpy
-pandas
-matplotlib
+tensorflow>=2.16
+numpy>=1.26
+pandas>=2.1
+matplotlib>=3.8
