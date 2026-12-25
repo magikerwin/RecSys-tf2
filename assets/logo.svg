@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="RecSys-tf2 logo">
+  <rect x="1" y="1" width="62" height="62" rx="15" fill="#2B2266" stroke="#F5F3FF" stroke-opacity="0.18" stroke-width="2" />
+  <circle cx="17" cy="24" r="5.5" fill="#38BDF8" />
+  <path d="M10.5 41 A7.5 7.5 0 0 1 23.5 41" fill="#38BDF8" opacity="0.88" />
+  <g stroke="#F5F3FF" stroke-opacity="0.4" stroke-width="2" stroke-linecap="round">
+    <line x1="25" y1="26" x2="31.5" y2="19.5" />
+    <line x1="25" y1="31" x2="31.5" y2="31" />
+    <line x1="25" y1="36" x2="31.5" y2="42.5" />
+  </g>
+  <rect x="32.5" y="14" width="23" height="9" rx="3" fill="#FF5A36" />
+  <circle cx="51" cy="18.5" r="1.9" fill="#F5F3FF" />
+  <rect x="32.5" y="26.5" width="19.5" height="8.5" rx="3" fill="#F5F3FF" opacity="0.9" />
+  <rect x="32.5" y="38.5" width="15" height="8" rx="3" fill="#F5F3FF" opacity="0.34" />
+</svg>
