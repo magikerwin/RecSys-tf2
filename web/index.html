@@ -62,6 +62,11 @@
                     <div class="tabs" id="sub-tabs" role="tablist" aria-label="Preset selector"></div>
                 </div>
             </div>
+
+            <div class="intuition-banner" id="intuition-banner" aria-live="polite">
+                <strong>Why order matters:</strong> When a viewer's taste drifts from Sci-Fi to Comedy, which past movies predict their next pick?
+                <span class="cue-orange">Orange bars (DIN)</span> score similarity regardless of order; <span class="cue-cyan">Cyan bars (DIEN)</span> track time, opening wider on recent tastes.
+            </div>
         </section>
 
         <main class="workbench-grid">
@@ -88,6 +93,11 @@
                     <div class="field-group">
                         <label class="field-label" for="target-movie-select">Candidate Target Movie</label>
                         <select id="target-movie-select" class="studio-select"></select>
+                    </div>
+
+                    <div class="field-group">
+                        <span class="field-label">1-Tap Contrast — watch bars flip ends</span>
+                        <div id="contrast-chips" class="contrast-row"></div>
                     </div>
 
                     <div class="field-group">
@@ -167,30 +177,33 @@
         <section class="section-block" id="architecture">
             <div class="section-header">
                 <span class="sec-kicker">02 · Six-Algorithm Architecture Progression</span>
-                <h2>From Collaborative Matrix Compression to Evolved User Interests</h2>
-                <p>Each model family relaxes one structural assumption of the previous generation while sharing the exact same MovieLens data pipeline and leakage-free evaluation protocol.</p>
+                <h2>How Each Generation Solves a Blind Spot of the Last</h2>
+                <p>Read left to right: start by filling missing ratings, then learn feature combinations, then track how tastes evolve over time.</p>
             </div>
 
             <div class="arch-grid">
                 <article class="arch-card">
-                    <span class="arch-kicker">Matrix Autoencoding</span>
+                    <span class="arch-kicker">Filling in missing ratings</span>
                     <h3>AutoRec (2015)</h3>
-                    <p>Reconstructs sparse observed rows of the user-item rating matrix using a masked L2-regularized bottleneck autoencoder centered around the global training mean.</p>
-                    <div class="arch-eq">h(r) = μ + W · σ(V · (m ⊙ (r − μ)) + b) + c</div>
+                    <p>Compresses each movie's sparse ratings into a compact bottleneck, then rebuilds the missing stars without peeking at unrated entries.</p>
+                    <div class="arch-eq">h(r) = μ + W · σ(V · (<span class="sym-cyan">m</span> ⊙ (r − μ)) + b) + c</div>
+                    <p class="arch-key"><span class="sym-cyan">m</span> = 1 where rated, 0 missing · μ = train mean</p>
                 </article>
 
                 <article class="arch-card">
-                    <span class="arch-kicker orange">Explicit Feature Crossing</span>
+                    <span class="arch-kicker orange">Multiplying clues together</span>
                     <h3>Wide &amp; Deep · PNN · DCN-v2</h3>
-                    <p>Moves from sparse ID memorization to explicit pairwise products (IPNN/OPNN) and bounded-degree polynomial crosses across user, movie, genre, and demographic fields.</p>
-                    <div class="arch-eq">x_{l+1} = x₀ ⊙ (Wₗ xₗ + bₗ) + xₗ</div>
+                    <p>Instead of judging age or genre in isolation, cross layers multiply feature clues directly so niche pairs stand out immediately.</p>
+                    <div class="arch-eq">x<sub>l+1</sub> = x₀ ⊙ (<span class="sym-orange">W<sub>l</sub></span> x<sub>l</sub> + b<sub>l</sub>) + x<sub>l</sub></div>
+                    <p class="arch-key"><span class="sym-orange">W<sub>l</sub></span> = learned clue-pair weights · l = cross depth</p>
                 </article>
 
                 <article class="arch-card">
-                    <span class="arch-kicker teal">Sequential Interest Evolution</span>
+                    <span class="arch-kicker teal">Following shifting tastes</span>
                     <h3>DIN (2018) · DIEN (2019)</h3>
-                    <p>Models each user's chronological history against the candidate movie—first with target-aware Dice attention (DIN), then GRU + auxiliary loss + AUGRU drift gating (DIEN).</p>
-                    <div class="arch-eq">u'ₜ = αₜ · uₜ,  sₜ = (1 − u'ₜ) ⊙ s_{t−1} + u'ₜ ⊙ s̃ₜ</div>
+                    <p>Re-weights past watches for the specific candidate movie first (DIN), then adds a time-aware gate (DIEN) so newer tastes override stale ones.</p>
+                    <div class="arch-eq"><span class="sym-cyan">u′<sub>t</sub></span> = <span class="sym-orange">α<sub>t</sub></span> · u<sub>t</sub>,  s<sub>t</sub> = (1 − <span class="sym-cyan">u′<sub>t</sub></span>) ⊙ s<sub>t−1</sub> + <span class="sym-cyan">u′<sub>t</sub></span> ⊙ s̃<sub>t</sub></div>
+                    <p class="arch-key"><span class="sym-orange">α<sub>t</sub></span> = match to candidate · <span class="sym-cyan">u′<sub>t</sub></span> = memory update gate</p>
                 </article>
             </div>
         </section>
