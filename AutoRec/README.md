@@ -1,42 +1,44 @@
 # AutoRec-tf2
-It's an unofficial implementation of AutoRec in TensorFlow 2.0+.
 
-Original Paper: ["AutoRec: Autoencoders Meet Collaborative Filtering, 2015"](http://users.cecs.anu.edu.au/~u5098633/papers/www15.pdf)
+Unofficial implementation of *AutoRec: Autoencoders Meet Collaborative Filtering* (Sedhain et al., WWW 2015) in TensorFlow 2.16+ / Keras 3.
 
-# Introduction
-The original paper uses only one hidden layer in both the encoder and decoder.
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/magikerwin/RecSys-tf2/blob/main/AutoRec/AutoRec_tf2.ipynb)
 
-![Figure1](./images/Figure1.JPG)
+## Overview
 
-In this practice, we use two hidden layers to see how it performs on the MovieLens-1M dataset.
-```Python
-def getEncoder(numOfInput, numOfHidden1, numOfHidden2):
-    x = tf.keras.Input(shape=(numOfInput,))
-    out = tf.keras.layers.Dense(units=numOfHidden1, activation='sigmoid') (x)
-    out = tf.keras.layers.Dense(units=numOfHidden2, activation='sigmoid') (out)
-    return tf.keras.Model(inputs=[x], outputs=[out])
+AutoRec reconstructs partially observed user or item rating vectors through a bottleneck autoencoder, computing squared error strictly over observed ratings (`m = 1`):
 
-def getDecoder(numOfInput, numOfHidden1, numOfHidden2):
-    x = tf.keras.Input(shape=(numOfHidden2,))
-    out = tf.keras.layers.Dense(units=numOfHidden1, activation='sigmoid') (x)
-    out = tf.keras.layers.Dense(units=numOfInput, activation='sigmoid') (out)
-    return tf.keras.Model(inputs=[x], outputs=[out])
+```text
+x = m ⊙ (r − μ)
+h(r) = μ + W · σ(V · x + b) + c
+Loss = (∑ mᵢ · (h(r)ᵢ − rᵢ)²) / (∑ mᵢ) + λ · (‖V‖² + ‖W‖²)
 ```
 
-The loss of tarining and validation dataset during training.
+![AutoRec Architecture](./images/Figure1.JPG)
 
-![Losses](./images/TrainValLosses.JPG)
+## Key Fixes vs. 2021 Version
 
-# Requirements
-Python 3.6+
+- **Disjoint interaction split:** Splits observed `(user, item)` coordinates into `80 / 10 / 10` train/val/test masks instead of holding out entire user rows or calling Python `random.shuffle()` on a 2D NumPy matrix.
+- **Active L2 regularization:** Explicitly adds `tf.add_n(model.losses)` inside `tf.GradientTape` so weight decay actually updates weights.
+- **True 1–5 star RMSE & MAE:** Evaluates clipped `[1, 5]` rating predictions on the original star scale rather than logging normalized MSE as `"RMSE"`.
+- **Zero `wget` dependency:** Uses Python's stdlib `urllib.request` + `zipfile` for MovieLens download.
+
+## MovieLens-100K Results
+
+| Variant | Test RMSE (1–5★) | Test MAE | Params |
+| :--- | ---: | ---: | ---: |
+| U-AutoRec (user-based) | 0.9483 | 0.7502 | 863,122 |
+| **I-AutoRec (item-based)** | **0.9329** | **0.7397** | **484,015** |
+
+![I-AutoRec Training and Validation RMSE](./images/TrainValLosses.JPG)
+
+## Requirements
+
 ```sh
-$ pip install -r requirements.txt
+pip install -r requirements.txt
 ```
 
-# Reference
-* https://vitobellini.github.io/posts/2018/01/03/how-to-build-a-recommender-system-in-tensorflow.html
-* https://github.com/npow/AutoRec
+## References
 
-# Future work
-- [ ] Add hyperparameters selection
-- [ ] Try other public datasets
+- [AutoRec: Autoencoders Meet Collaborative Filtering (WWW 2015)](http://users.cecs.anu.edu.au/~u5098633/papers/www15.pdf)
+- [MovieLens Datasets (GroupLens)](https://grouplens.org/datasets/movielens/)
