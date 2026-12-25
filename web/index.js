@@ -47,7 +47,9 @@ const els = {
     panelCrossing: document.getElementById("panel-crossing"),
     panelLatent: document.getElementById("panel-latent"),
     targetSelect: document.getElementById("target-movie-select"),
+    contrastChips: document.getElementById("contrast-chips"),
     historyChips: document.getElementById("history-chips"),
+    intuitionBanner: document.getElementById("intuition-banner"),
     attentionScores: document.getElementById("attention-scores"),
     attentionReadout: document.getElementById("attention-readout"),
     crossGender: document.getElementById("cross-gender"),
@@ -818,6 +820,29 @@ function renderAttentionPanel() {
 
     els.targetSelect.value = String(state.targetIdx);
 
+    // 1-tap contrast buttons looking up real movie indices by title
+    if (els.contrastChips) {
+        els.contrastChips.textContent = "";
+        const presets = [
+            { label: "Comedy: Monty Python", match: "Monty Python" },
+            { label: "Sci-Fi: Aliens", match: "Aliens (1986)" },
+            { label: "Animation: Toy Story", match: "Toy Story" },
+        ];
+        for (const pr of presets) {
+            const found = state.data.movies.find((m) => m.title.includes(pr.match));
+            if (!found) continue;
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "contrast-btn" + (state.targetIdx === found.idx ? " active" : "");
+            btn.textContent = pr.label;
+            btn.addEventListener("click", () => {
+                state.targetIdx = found.idx;
+                renderAll();
+            });
+            els.contrastChips.appendChild(btn);
+        }
+    }
+
     // Show active history + target + iconic choices (no awkwardly clipped scroll row)
     els.historyChips.textContent = "";
     const histSet = new Set(state.history);
@@ -1057,6 +1082,22 @@ function renderBenchmarkTables() {
 function renderAll() {
     if (!state.data) return;
     renderSubTabs();
+
+    if (els.intuitionBanner) {
+        const copy = {
+            attention:
+                `<strong>Why order matters:</strong> When a viewer's taste drifts from Sci-Fi to Comedy, which past movies predict their next pick? ` +
+                `<span class="cue-orange">Orange bars (DIN)</span> score similarity regardless of order; ` +
+                `<span class="cue-cyan">Cyan bars (DIEN)</span> track time, opening wider on recent tastes.`,
+            crossing:
+                `<strong>Why combinations matter:</strong> Age alone or Genre alone misses Age × Genre preferences. ` +
+                `Brighter cells show which feature pairs the model multiplies together—change the viewer profile to watch Top-5 picks shift.`,
+            latent:
+                `<strong>Geometry of taste:</strong> None of these models read plot summaries—only who rated what. ` +
+                `Yet movies loved by similar viewers pull together into natural genre neighborhoods.`,
+        };
+        els.intuitionBanner.innerHTML = copy[state.mode] || copy.attention;
+    }
 
     els.panelAttention.hidden = state.mode !== "attention";
     els.panelCrossing.hidden = state.mode !== "crossing";
