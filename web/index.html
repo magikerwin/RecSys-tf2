@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RecSys-tf2 | Kerwin Studio</title>
+    <meta name="description" content="Interactive MovieLens recommender workbench running real exported TensorFlow 2 DIN/DIEN attention, feature-cross heatmaps, and latent embeddings directly in the browser." />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='0.5' y='0.5' width='31' height='31' rx='7.5' fill='%232B2266' stroke='%23F5F3FF' stroke-opacity='0.2'/%3E%3Ccircle cx='8.5' cy='12' r='2.8' fill='%2338BDF8'/%3E%3Cpath d='M5.2 20.5 A3.8 3.8 0 0 1 11.8 20.5' fill='%2338BDF8' opacity='0.9'/%3E%3Cg stroke='%23F5F3FF' stroke-opacity='0.42' stroke-width='1.1' stroke-linecap='round'%3E%3Cline x1='12.5' y1='13' x2='15.8' y2='9.8'/%3E%3Cline x1='12.5' y1='15.6' x2='15.8' y2='15.6'/%3E%3Cline x1='12.5' y1='18.2' x2='15.8' y2='21.2'/%3E%3C/g%3E%3Crect x='16.3' y='7' width='11.4' height='4.5' rx='1.5' fill='%23FF5A36'/%3E%3Ccircle cx='25.5' cy='9.25' r='0.95' fill='%23F5F3FF'/%3E%3Crect x='16.3' y='13.3' width='9.7' height='4.2' rx='1.5' fill='%23F5F3FF' opacity='0.9'/%3E%3Crect x='16.3' y='19.3' width='7.4' height='4' rx='1.5' fill='%23F5F3FF' opacity='0.34'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="style.css?v=1" />
+</head>
+
+<body>
+    <div class="shell">
+        <nav class="top-bar" aria-label="Studio Navigation">
+            <div class="brand-group">
+                <a class="brand-mark" href="https://magikerwin.github.io/" aria-label="Kerwin Studio Home" title="Kerwin Studio | RecSys-tf2">
+                    <svg viewBox="0 0 32 32" aria-hidden="true">
+                        <circle cx="8.5" cy="12" r="2.8" fill="#38BDF8" />
+                        <path d="M5.2 20.5 A3.8 3.8 0 0 1 11.8 20.5" fill="#38BDF8" opacity="0.9" />
+                        <g stroke="#F5F3FF" stroke-opacity="0.42" stroke-width="1.1" stroke-linecap="round">
+                            <line x1="12.5" y1="13" x2="15.8" y2="9.8" />
+                            <line x1="12.5" y1="15.6" x2="15.8" y2="15.6" />
+                            <line x1="12.5" y1="18.2" x2="15.8" y2="21.2" />
+                        </g>
+                        <rect x="16.3" y="7" width="11.4" height="4.5" rx="1.5" fill="#FF5A36" />
+                        <circle cx="25.5" cy="9.25" r="0.95" fill="#F5F3FF" />
+                        <rect x="16.3" y="13.3" width="9.7" height="4.2" rx="1.5" fill="#F5F3FF" opacity="0.9" />
+                        <rect x="16.3" y="19.3" width="7.4" height="4" rx="1.5" fill="#F5F3FF" opacity="0.34" />
+                    </svg>
+                </a>
+                <a class="brand-crumb" href="https://magikerwin.github.io/">KERWIN <span>/ RECSYS</span></a>
+            </div>
+            <div class="top-nav">
+                <a class="nav-link" href="#architecture">Models</a>
+                <a class="nav-link" href="https://github.com/magikerwin/RecSys-tf2" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+            </div>
+        </nav>
+
+        <section class="workbench-head" aria-label="Interactive TF2 Model Workbench">
+            <div class="head-row">
+                <div>
+                    <span class="sec-kicker">01 · Interactive TF2 Model Workbench</span>
+                    <h1>Six Classic Recommenders on MovieLens</h1>
+                    <p>Inspect trained TensorFlow 2 attention gates, feature-cross heatmaps, and item embeddings directly in your browser using exported MovieLens-100K weights.</p>
+                </div>
+                <span id="data-status" class="status-badge loading" role="status" aria-live="polite">Loading weights...</span>
+            </div>
+
+            <div class="selector-deck">
+                <div class="selector-container">
+                    <span class="selector-label">Lab</span>
+                    <div class="tabs" id="mode-tabs" role="tablist" aria-label="Workbench mode">
+                        <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-mode="attention">Attention</button>
+                        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-mode="crossing">Crossing</button>
+                        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-mode="latent">Latent</button>
+                    </div>
+                </div>
+
+                <div class="selector-container">
+                    <span class="selector-label" id="sub-label">Persona</span>
+                    <div class="tabs" id="sub-tabs" role="tablist" aria-label="Preset selector"></div>
+                </div>
+            </div>
+        </section>
+
+        <main class="workbench-grid">
+            <section class="stage-card" aria-label="Model Visualization Stage">
+                <div class="stage-top">
+                    <span class="stage-title" id="stage-title">DIN Attention vs. DIEN AUGRU Gate</span>
+                    <div class="telemetry-group">
+                        <span class="metric-pill" id="pill-latency">-- ms</span>
+                        <span class="metric-pill accent" id="pill-metric">AUC --</span>
+                    </div>
+                </div>
+                <div class="canvas-frame">
+                    <canvas id="stage-canvas" width="760" height="520"></canvas>
+                </div>
+                <div class="stage-foot">
+                    <span class="stage-hint" id="stage-hint">Select a target movie or tap timeline chips to edit history</span>
+                    <div class="stage-legend" id="stage-legend"></div>
+                </div>
+            </section>
+
+            <aside class="control-card" aria-label="Parameters and Predictions">
+                <!-- Mode 1: Sequence Attention -->
+                <div class="mode-panel" id="panel-attention">
+                    <div class="field-group">
+                        <label class="field-label" for="target-movie-select">Candidate Target Movie</label>
+                        <select id="target-movie-select" class="studio-select"></select>
+                    </div>
+
+                    <div class="field-group">
+                        <span class="field-label">Edit Watch History (tap to toggle)</span>
+                        <div id="history-chips" class="movie-chips"></div>
+                    </div>
+
+                    <hr class="panel-divider" />
+
+                    <div class="field-group">
+                        <span class="field-label">Live Forward Pass CTR Probability</span>
+                        <div class="score-list" id="attention-scores"></div>
+                    </div>
+
+                    <div class="readout-box" id="attention-readout">
+                        Loading exported DIN Local Activation Unit and DIEN AUGRU parameters...
+                    </div>
+                </div>
+
+                <!-- Mode 2: Feature Crossing -->
+                <div class="mode-panel" id="panel-crossing" hidden>
+                    <div class="select-row">
+                        <div class="field-group">
+                            <label class="field-label" for="cross-gender">Gender</label>
+                            <select id="cross-gender" class="studio-select"></select>
+                        </div>
+                        <div class="field-group">
+                            <label class="field-label" for="cross-age">Age</label>
+                            <select id="cross-age" class="studio-select"></select>
+                        </div>
+                        <div class="field-group">
+                            <label class="field-label" for="cross-occ">Occupation</label>
+                            <select id="cross-occ" class="studio-select"></select>
+                        </div>
+                    </div>
+
+                    <div class="readout-box" id="cross-readout">
+                        Tap any heatmap cell to inspect the learned pairwise field interaction magnitude.
+                    </div>
+
+                    <hr class="panel-divider" />
+
+                    <div class="field-group">
+                        <span class="field-label" id="cross-rank-label">Top-5 Ranked Movies</span>
+                        <div class="rank-table" id="cross-top5"></div>
+                    </div>
+                </div>
+
+                <!-- Mode 3: Latent Space & AutoRec -->
+                <div class="mode-panel" id="panel-latent" hidden>
+                    <div class="field-group">
+                        <label class="field-label" for="latent-movie-select">Selected Movie</label>
+                        <select id="latent-movie-select" class="studio-select"></select>
+                    </div>
+
+                    <div class="readout-box" id="latent-readout">
+                        Tap any point in the 2D PCA projection to find its closest neighbors in learned embedding space.
+                    </div>
+
+                    <hr class="panel-divider" />
+
+                    <div class="field-group">
+                        <span class="field-label">Nearest Embedding Neighbors (Cosine)</span>
+                        <div class="rank-table" id="latent-neighbors"></div>
+                    </div>
+
+                    <hr class="panel-divider" />
+
+                    <div class="field-group">
+                        <span class="field-label">AutoRec Mean Rating Reconstruction (1-5★)</span>
+                        <div class="score-list" id="autorec-bars"></div>
+                    </div>
+                </div>
+            </aside>
+        </main>
+
+        <section class="section-block" id="architecture">
+            <div class="section-header">
+                <span class="sec-kicker">02 · Six-Algorithm Architecture Progression</span>
+                <h2>From Collaborative Matrix Compression to Evolved User Interests</h2>
+                <p>Each model family relaxes one structural assumption of the previous generation while sharing the exact same MovieLens data pipeline and leakage-free evaluation protocol.</p>
+            </div>
+
+            <div class="arch-grid">
+                <article class="arch-card">
+                    <span class="arch-kicker">Matrix Autoencoding</span>
+                    <h3>AutoRec (2015)</h3>
+                    <p>Reconstructs sparse observed rows of the user-item rating matrix using a masked L2-regularized bottleneck autoencoder centered around the global training mean.</p>
+                    <div class="arch-eq">h(r) = μ + W · σ(V · (m ⊙ (r − μ)) + b) + c</div>
+                </article>
+
+                <article class="arch-card">
+                    <span class="arch-kicker orange">Explicit Feature Crossing</span>
+                    <h3>Wide &amp; Deep · PNN · DCN-v2</h3>
+                    <p>Moves from sparse ID memorization to explicit pairwise products (IPNN/OPNN) and bounded-degree polynomial crosses across user, movie, genre, and demographic fields.</p>
+                    <div class="arch-eq">x_{l+1} = x₀ ⊙ (Wₗ xₗ + bₗ) + xₗ</div>
+                </article>
+
+                <article class="arch-card">
+                    <span class="arch-kicker teal">Sequential Interest Evolution</span>
+                    <h3>DIN (2018) · DIEN (2019)</h3>
+                    <p>Models each user's chronological history against the candidate movie—first with target-aware Dice attention (DIN), then GRU + auxiliary loss + AUGRU drift gating (DIEN).</p>
+                    <div class="arch-eq">u'ₜ = αₜ · uₜ,  sₜ = (1 − u'ₜ) ⊙ s_{t−1} + u'ₜ ⊙ s̃ₜ</div>
+                </article>
+            </div>
+        </section>
+
+        <section class="section-block" id="benchmarks">
+            <div class="section-header">
+                <span class="sec-kicker">03 · MovieLens Benchmark &amp; Quickstart</span>
+                <h2>Verified Evaluation Metrics</h2>
+                <p id="bench-subtitle">Measured on the shared held-out MovieLens-100K splits with Keras 3 / TensorFlow 2.</p>
+            </div>
+
+            <div class="table-scroll">
+                <table class="bench-table" id="bench-rating-table">
+                    <thead>
+                        <tr>
+                            <th>Rating Model</th>
+                            <th class="num">Test RMSE (1-5★)</th>
+                            <th class="num">Test MAE</th>
+                            <th class="num">Params</th>
+                            <th class="num">Infer ms</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div class="table-scroll">
+                <table class="bench-table" id="bench-ctr-table">
+                    <thead>
+                        <tr>
+                            <th>CTR &amp; Ranking Model</th>
+                            <th class="num">Test AUC</th>
+                            <th class="num">LogLoss</th>
+                            <th class="num">HR@10</th>
+                            <th class="num">NDCG@10</th>
+                            <th class="num">Params</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <pre class="code-strip">pip install -e ".[dev]"
+pytest -v
+python -m recsys.benchmark --dataset ml-100k --epochs 8 --export-web web/data/movielens_studio.json</pre>
+        </section>
+
+        <footer class="studio-footer">
+            Built by <a href="https://magikerwin.github.io/">Kuan-Ying Huang (Kerwin)</a> ·
+            <a href="https://github.com/magikerwin/RecSys-tf2" target="_blank" rel="noopener noreferrer">magikerwin/RecSys-tf2</a>
+        </footer>
+    </div>
+
+    <script type="module" src="index.js?v=1"></script>
+</body>
+
+</html>
