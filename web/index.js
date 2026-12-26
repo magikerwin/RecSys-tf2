@@ -1,4 +1,4 @@
-const DATA_URL = "./data/movielens_studio.json?v=2";
+const DATA_URL = "./data/movielens_studio.json?v=3";
 
 const GENRE_COLORS = {
     "Sci-Fi": "#38BDF8",
@@ -17,6 +17,7 @@ const GENRE_COLORS = {
 
 const state = {
     data: null,
+    view: window.location.hash === "#report" ? "report" : "lab",
     mode: "attention",
     personaId: "drift",
     history: [],
@@ -34,6 +35,10 @@ const state = {
 
 const els = {
     status: document.getElementById("data-status"),
+    viewLab: document.getElementById("view-lab"),
+    viewReport: document.getElementById("view-report"),
+    tabViewLab: document.getElementById("tab-view-lab"),
+    tabViewReport: document.getElementById("tab-view-report"),
     modeTabs: document.getElementById("mode-tabs"),
     subLabel: document.getElementById("sub-label"),
     subTabs: document.getElementById("sub-tabs"),
@@ -48,6 +53,8 @@ const els = {
     panelLatent: document.getElementById("panel-latent"),
     targetSelect: document.getElementById("target-movie-select"),
     contrastChips: document.getElementById("contrast-chips"),
+    reverseOrderBtn: document.getElementById("reverse-order-btn"),
+    openReversalLabBtn: document.getElementById("open-reversal-lab-btn"),
     historyChips: document.getElementById("history-chips"),
     intuitionBanner: document.getElementById("intuition-banner"),
     attentionScores: document.getElementById("attention-scores"),
@@ -65,6 +72,11 @@ const els = {
     benchSubtitle: document.getElementById("bench-subtitle"),
     benchRatingBody: document.querySelector("#bench-rating-table tbody"),
     benchCtrBody: document.querySelector("#bench-ctr-table tbody"),
+    figOrderFailure: document.getElementById("fig-order-failure"),
+    figOrderCaption: document.getElementById("fig-order-caption"),
+    figProtocolFlow: document.getElementById("fig-protocol-flow"),
+    figParetoCurves: document.getElementById("fig-pareto-curves"),
+    figLeakageAudit: document.getElementById("fig-leakage-audit"),
 };
 
 /* --- Exact TF2 / Keras 3 forward-pass primitives in JavaScript --- */
@@ -1079,8 +1091,343 @@ function renderBenchmarkTables() {
     }
 }
 
+/* --- Report Analytical SVG Figures (340-wide native-scale panels) --- */
+
+function _svgEscape(text) {
+    return String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+}
+
+function renderOrderFailureFigure() {
+    if (!els.figOrderFailure || !state.data) return;
+    const drift = state.data.personas.find((p) => p.id === "drift") || state.data.personas[0];
+    const targetMovie =
+        state.data.movies.find((m) => m.title.includes("Princess Bride")) ||
+        state.data.movies.find((m) => m.title.includes("Toy Story")) ||
+        state.data.movies[drift.default_target];
+    const tIdx = targetMovie.idx;
+    const fwdHist = [...drift.history];
+    const revHist = [...drift.history].reverse();
+
+    const dinFwd = runDinInference(fwdHist, tIdx);
+    const dienFwd = runDienInference(fwdHist, tIdx);
+    const dinRev = runDinInference(revHist, tIdx);
+    const dienRev = runDienInference(revHist, tIdx);
+
+    const maxDin = Math.max(
+        0.05,
+        ...dinFwd.attScores.map((v) => Math.abs(v)),
+        ...dinRev.attScores.map((v) => Math.abs(v))
+    );
+    const maxGate = Math.max(0.02, ...dienFwd.gateNorms, ...dienRev.gateNorms);
+    const deltaDienPts = (dienRev.prob - dienFwd.prob) * 100;
+    const deltaDinPts = (dinRev.prob - dinFwd.prob) * 100;
+
+    const buildPanel = (title, subtitle, hist, dinRes, dienRes) => {
+        const w = 340;
+        const h = 196;
+        const padL = 28;
+        const padR = 12;
+        const plotTop = 50;
+        const plotH = 78;
+        const baseY = plotTop + plotH;
+        const slotW = (w - padL - padR) / hist.length;
+        const barW = 10;
+        const gap = 2.5;
+
+        const guides = [0, 0.5, 1]
+            .map((f) => {
+                const gy = baseY - f * plotH;
+                return `<line x1="${padL}" y1="${gy.toFixed(1)}" x2="${w - padR}" y2="${gy.toFixed(1)}" stroke="#E5E7EB" stroke-width="1"/>` +
+                    `<text x="${padL - 4}" y="${(gy + 3).toFixed(1)}" font-size="8" fill="#575B5F" text-anchor="end">${Math.round(f * 100)}%</text>`;
+            })
+            .join("");
+
+        const bars = hist
+            .map((mIdx, t) => {
+                const m = state.data.movies[mIdx];
+                const cx = padL + slotW * (t + 0.5);
+                const dh = Math.max(2, (Math.abs(dinRes.attScores[t]) / maxDin) * (plotH - 4));
+                const gh = Math.max(2, (dienRes.gateNorms[t] / maxGate) * (plotH - 4));
+                const lbl = m.short_title.length > 10 ? m.short_title.slice(0, 9) + "…" : m.short_title;
+                return (
+                    `<rect x="${(cx - barW - gap / 2).toFixed(1)}" y="${(baseY - dh).toFixed(1)}" width="${barW}" height="${dh.toFixed(1)}" rx="2" fill="#b82d10"/>` +
+                    `<rect x="${(cx + gap / 2).toFixed(1)}" y="${(baseY - gh).toFixed(1)}" width="${barW}" height="${gh.toFixed(1)}" rx="2" fill="#0369a1"/>` +
+                    `<text x="${cx.toFixed(1)}" y="${baseY - Math.max(dh, gh) - 3}" font-size="7.5" fill="#575B5F" text-anchor="middle">t${t + 1}</text>` +
+                    `<text transform="translate(${(cx + 2).toFixed(1)},${(baseY + 10).toFixed(1)}) rotate(-36)" font-size="8" fill="#111111" text-anchor="end">${_svgEscape(lbl)}</text>`
+                );
+            })
+            .join("");
+
+        return `<svg class="fig-panel-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="${_svgEscape(title)}">
+            <text x="12" y="18" font-size="11" font-weight="700" fill="#111111">${_svgEscape(title)}</text>
+            <text x="12" y="33" font-size="9.5" fill="#575B5F">${_svgEscape(subtitle)}</text>
+            <rect x="242" y="11" width="7" height="7" rx="1.5" fill="#b82d10"/><text x="252" y="18" font-size="8.5" fill="#575B5F">DIN</text>
+            <rect x="278" y="11" width="7" height="7" rx="1.5" fill="#0369a1"/><text x="288" y="18" font-size="8.5" fill="#575B5F">DIEN</text>
+            ${guides}${bars}
+            <line x1="${padL}" y1="${baseY}" x2="${w - padR}" y2="${baseY}" stroke="#9CA3AF" stroke-width="1"/>
+        </svg>`;
+    };
+
+    const s1 = `DIN ${(dinFwd.prob * 100).toFixed(1)}% · DIEN ${(dienFwd.prob * 100).toFixed(1)}%`;
+    const dinDeltaStr = `${deltaDinPts >= 0 ? "+" : ""}${deltaDinPts.toFixed(2)}%`;
+    const dienDeltaStr = `${deltaDienPts >= 0 ? "+" : ""}${deltaDienPts.toFixed(1)} pts`;
+    const s2 = `DIN ${(dinRev.prob * 100).toFixed(1)}% (Δ ${dinDeltaStr}) · DIEN ${(dienRev.prob * 100).toFixed(1)}% (Δ ${dienDeltaStr})`;
+
+    els.figOrderFailure.innerHTML =
+        buildPanel("Original: Sci-Fi → Comedy", s1, fwdHist, dinFwd, dienFwd) +
+        buildPanel("Reversed: Comedy → Sci-Fi", s2, revHist, dinRev, dienRev);
+
+    if (els.figOrderCaption) {
+        els.figOrderCaption.textContent =
+            `Target movie: ${targetMovie.short_title} (${targetMovie.genre}). ` +
+            `DIN CTR shifts by ${dinDeltaStr} (exact order invariance), while DIEN AUGRU shifts by ${dienDeltaStr} under reversed watch order.`;
+    }
+}
+
+function renderProtocolFlowFigure() {
+    if (!els.figProtocolFlow || !state.data) return;
+
+    const panelLeft = `<svg class="fig-panel-svg" viewBox="0 0 340 190" role="img" aria-label="Three leakage-free MovieLens-100K split protocols">
+        <text x="12" y="18" font-size="11" font-weight="700" fill="#111111">Three disjoint split protocols</text>
+        <rect x="14" y="28" width="312" height="28" rx="6" fill="#F8FAFC" stroke="#CBD5E1"/>
+        <text x="170" y="46" font-size="9.5" font-weight="700" fill="#111111" text-anchor="middle">MovieLens-100K · 943 users × 1,682 items (100K ratings)</text>
+        <line x1="32" y1="56" x2="32" y2="160" stroke="#94A3B8" stroke-width="1.2"/>
+        <line x1="32" y1="84" x2="48" y2="84" stroke="#0369a1" stroke-width="1.2"/>
+        <rect x="48" y="68" width="278" height="32" rx="6" fill="#F0F9FF" stroke="#0369a1" stroke-opacity="0.45"/>
+        <text x="58" y="82" font-size="9.3" font-weight="700" fill="#0369a1">Protocol A · Disjoint 80/10/10 Mask</text>
+        <text x="58" y="94" font-size="8.5" fill="#475569">U-AutoRec · I-AutoRec (1–5★ observed entries)</text>
+        <line x1="32" y1="124" x2="48" y2="124" stroke="#9a5b00" stroke-width="1.2"/>
+        <rect x="48" y="108" width="278" height="32" rx="6" fill="#FFFBEB" stroke="#9a5b00" stroke-opacity="0.45"/>
+        <text x="58" y="122" font-size="9.3" font-weight="700" fill="#9a5b00">Protocol B · Row-Aligned 70/15/15</text>
+        <text x="58" y="134" font-size="8.5" fill="#475569">Wide &amp; Deep Rating (single RNG permutation)</text>
+        <line x1="32" y1="164" x2="48" y2="164" stroke="#b82d10" stroke-width="1.2"/>
+        <rect x="48" y="148" width="278" height="32" rx="6" fill="#FEF2F2" stroke="#b82d10" stroke-opacity="0.45"/>
+        <text x="58" y="162" font-size="9.3" font-weight="700" fill="#b82d10">Protocol C · Chrono Leave-Last-2</text>
+        <text x="58" y="174" font-size="8.5" fill="#475569">53,958 train · 250 users × 100 rank candidates</text>
+    </svg>`;
+
+    const mat = state.data.cross_matrices.dcn_v2;
+    const rowNames = ["User", "Movie", "Genre", "Gender", "Age", "Occ."];
+    const colNames = ["Usr", "Mov", "Gen", "Gdr", "Age", "Occ"];
+    const cell = 21;
+    const startX = 96;
+    const startY = 48;
+
+    const heatColor = (v) => {
+        const t = Math.max(0, Math.min(1, v));
+        if (t < 0.5) {
+            const k = t * 2;
+            const r = Math.round(248 + k * (3 - 248));
+            const g = Math.round(250 + k * (105 - 250));
+            const b = Math.round(252 + k * (161 - 252));
+            return `rgb(${r},${g},${b})`;
+        }
+        const k = (t - 0.5) * 2;
+        const r = Math.round(3 + k * (184 - 3));
+        const g = Math.round(105 + k * (45 - 105));
+        const b = Math.round(161 + k * (16 - 161));
+        return `rgb(${r},${g},${b})`;
+    };
+
+    let cellsSvg = "";
+    for (let r = 0; r < 6; r++) {
+        cellsSvg += `<text x="${startX - 8}" y="${startY + r * cell + 14}" font-size="8.8" font-weight="600" fill="#111111" text-anchor="end">${rowNames[r]}</text>`;
+        cellsSvg += `<text x="${startX + r * cell + cell / 2}" y="${startY - 6}" font-size="8.4" font-weight="600" fill="#575B5F" text-anchor="middle">${colNames[r]}</text>`;
+        for (let c = 0; c < 6; c++) {
+            const v = mat[r][c];
+            const txtCol = v >= 0.48 ? "#FFFFFF" : "#111111";
+            cellsSvg +=
+                `<rect x="${startX + c * cell}" y="${startY + r * cell}" width="${cell - 1.5}" height="${cell - 1.5}" rx="2.5" fill="${heatColor(v)}"/>` +
+                `<text x="${startX + c * cell + (cell - 1.5) / 2}" y="${startY + r * cell + 13}" font-size="7.4" font-weight="700" fill="${txtCol}" text-anchor="middle">${v.toFixed(2)}</text>`;
+        }
+    }
+
+    const panelRight = `<svg class="fig-panel-svg" viewBox="0 0 340 190" role="img" aria-label="DCN-v2 6x6 learned field interaction block norms">
+        <text x="12" y="18" font-size="11" font-weight="700" fill="#111111">DCN-v2 field-pair block norm</text>
+        ${cellsSvg}
+        <text x="234" y="88" font-size="8.3" fill="#575B5F">Peak = 1.00</text>
+        <text x="234" y="101" font-size="8.3" fill="#575B5F">Σₗ ‖Wₗ[i,j]‖_F</text>
+        <rect x="234" y="114" width="12" height="8" rx="1.5" fill="#F8FAFC" stroke="#CBD5E1"/><text x="250" y="121" font-size="8" fill="#575B5F">Low</text>
+        <rect x="234" y="127" width="12" height="8" rx="1.5" fill="#0369a1"/><text x="250" y="134" font-size="8" fill="#575B5F">Mid</text>
+        <rect x="234" y="140" width="12" height="8" rx="1.5" fill="#b82d10"/><text x="250" y="147" font-size="8" fill="#575B5F">Peak</text>
+    </svg>`;
+
+    els.figProtocolFlow.innerHTML = panelLeft + panelRight;
+}
+
+function renderParetoCurvesFigure() {
+    if (!els.figParetoCurves || !state.data) return;
+
+    const ctr = state.data.benchmarks.filter((m) => m.task === "ctr");
+    const padL = 40;
+    const padR = 16;
+    const padT = 36;
+    const padB = 34;
+    const w = 340;
+    const h = 206;
+    const pw = w - padL - padR;
+    const ph = h - padT - padB;
+    const logMin = Math.log10(16);
+    const logMax = Math.log10(380);
+    const yMin = 0.25;
+    const yMax = 0.38;
+    const xPos = (ms) => padL + ((Math.log10(Math.max(16, ms)) - logMin) / (logMax - logMin)) * pw;
+    const yPos = (nd) => padT + (1 - (nd - yMin) / (yMax - yMin)) * ph;
+
+    const xTicks = [20, 50, 100, 300]
+        .map((ms) => {
+            const x = xPos(ms);
+            return `<line x1="${x.toFixed(1)}" y1="${padT}" x2="${x.toFixed(1)}" y2="${padT + ph}" stroke="#EEF0F3" stroke-width="1"/>` +
+                `<text x="${x.toFixed(1)}" y="${padT + ph + 13}" font-size="8.2" fill="#575B5F" text-anchor="middle">${ms}ms</text>`;
+        })
+        .join("");
+
+    const yTicks = [0.26, 0.30, 0.34, 0.38]
+        .map((v) => {
+            const y = yPos(v);
+            return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="#E5E7EB" stroke-width="1"/>` +
+                `<text x="${padL - 5}" y="${(y + 3).toFixed(1)}" font-size="8.2" fill="#575B5F" text-anchor="end">${v.toFixed(2)}</text>`;
+        })
+        .join("");
+
+    const styleMap = {
+        "PNN (IPNN)": { label: "IPNN", col: "#575B5F", dx: 8, dy: 4, anchor: "start" },
+        "DCN-v2": { label: "DCN-v2", col: "#9a5b00", dx: 0, dy: -9, anchor: "middle" },
+        "Wide & Deep": { label: "Wide&Deep", col: "#0b7a75", dx: 8, dy: 6, anchor: "start" },
+        "DIN": { label: "DIN", col: "#b82d10", dx: 8, dy: -5, anchor: "start" },
+        "DIEN": { label: "DIEN", col: "#0369a1", dx: -9, dy: -4, anchor: "end" },
+    };
+
+    const dots = ctr
+        .map((m) => {
+            const cx = xPos(m.infer_ms);
+            const cy = yPos(m.ndcg10);
+            const st = styleMap[m.model] || { label: m.model, col: "#111111", dx: 6, dy: 3, anchor: "start" };
+            return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.5" fill="${st.col}" stroke="#FFFFFF" stroke-width="1.2"/>` +
+                `<text x="${(cx + st.dx).toFixed(1)}" y="${(cy + st.dy).toFixed(1)}" font-size="8.5" font-weight="700" fill="${st.col}" text-anchor="${st.anchor}">${_svgEscape(st.label)}</text>`;
+        })
+        .join("");
+
+    const panelLeft = `<svg class="fig-panel-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="NDCG@10 vs inference batch latency">
+        <text x="12" y="18" font-size="11" font-weight="700" fill="#111111">NDCG@10 vs. batch latency (log scale)</text>
+        ${xTicks}${yTicks}${dots}
+        <text x="${padL + pw / 2}" y="${h - 6}" font-size="8.3" fill="#575B5F" text-anchor="middle">Held-out inference time (ms / batch)</text>
+    </svg>`;
+
+    const uAuto = state.data.benchmarks.find((m) => m.model === "U-AutoRec");
+    const iAuto = state.data.benchmarks.find((m) => m.model === "I-AutoRec");
+    const rMin = 0.89;
+    const rMax = 1.06;
+    const ay = (v) => padT + (1 - (Math.max(rMin, Math.min(rMax, v)) - rMin) / (rMax - rMin)) * ph;
+    const ax = (idx, len) => padL + (idx / Math.max(1, len - 1)) * pw;
+
+    const toPoly = (arr) =>
+        arr.map((v, i) => `${ax(i, arr.length).toFixed(1)},${ay(v).toFixed(1)}`).join(" ");
+
+    const uBestIdx = uAuto ? uAuto.val_curve.indexOf(Math.min(...uAuto.val_curve)) : 0;
+    const iBestIdx = iAuto ? iAuto.val_curve.indexOf(Math.min(...iAuto.val_curve)) : 0;
+
+    const ryTicks = [0.90, 0.94, 0.98, 1.02, 1.06]
+        .map((v) => {
+            const y = ay(v);
+            return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="#E5E7EB" stroke-width="1"/>` +
+                `<text x="${padL - 5}" y="${(y + 3).toFixed(1)}" font-size="8.2" fill="#575B5F" text-anchor="end">${v.toFixed(2)}</text>`;
+        })
+        .join("");
+
+    const uDotX = uAuto ? ax(uBestIdx, uAuto.val_curve.length) : 0;
+    const uDotY = uAuto ? ay(uAuto.val_curve[uBestIdx]) : 0;
+    const iDotX = iAuto ? ax(iBestIdx, iAuto.val_curve.length) : 0;
+    const iDotY = iAuto ? ay(iAuto.val_curve[iBestIdx]) : 0;
+
+    const panelRight = `<svg class="fig-panel-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="AutoRec 40-epoch validation RMSE trajectories">
+        <text x="12" y="18" font-size="11" font-weight="700" fill="#111111">AutoRec 40-epoch val RMSE (1–5★)</text>
+        ${ryTicks}
+        ${uAuto ? `<polyline points="${toPoly(uAuto.val_curve)}" fill="none" stroke="#575B5F" stroke-width="1.8" stroke-dasharray="4 3"/>` : ""}
+        ${iAuto ? `<polyline points="${toPoly(iAuto.val_curve)}" fill="none" stroke="#0b7a75" stroke-width="2.1"/>` : ""}
+        ${uAuto ? `<circle cx="${uDotX.toFixed(1)}" cy="${uDotY.toFixed(1)}" r="3.5" fill="#575B5F"/>` : ""}
+        ${iAuto ? `<circle cx="${iDotX.toFixed(1)}" cy="${iDotY.toFixed(1)}" r="3.5" fill="#0b7a75"/>` : ""}
+        ${uAuto ? `<line x1="${uDotX.toFixed(1)}" y1="${(uDotY - 4).toFixed(1)}" x2="${uDotX.toFixed(1)}" y2="96" stroke="#94A3B8" stroke-width="0.9"/><text x="${uDotX.toFixed(1)}" y="92" font-size="8.2" font-weight="600" fill="#575B5F" text-anchor="middle">U-AutoRec ${uAuto.val_curve[uBestIdx].toFixed(3)}</text>` : ""}
+        ${iAuto ? `<line x1="${iDotX.toFixed(1)}" y1="${(iDotY + 4).toFixed(1)}" x2="${iDotX.toFixed(1)}" y2="152" stroke="#0b7a75" stroke-width="0.9"/><text x="180" y="162" font-size="8.3" font-weight="700" fill="#0b7a75" text-anchor="middle">I-AutoRec best ${iAuto.val_curve[iBestIdx].toFixed(3)} (−44% params)</text>` : ""}
+        <text x="${padL}" y="${padT + ph + 13}" font-size="8.2" fill="#575B5F">Ep 1</text>
+        <text x="${w - padR}" y="${padT + ph + 13}" font-size="8.2" fill="#575B5F" text-anchor="end">Ep 40</text>
+        <text x="${padL + pw / 2}" y="${h - 6}" font-size="8.3" fill="#575B5F" text-anchor="middle">Training epoch</text>
+    </svg>`;
+
+    els.figParetoCurves.innerHTML = panelLeft + panelRight;
+}
+
+function renderLeakageAuditFigure() {
+    if (!els.figLeakageAudit) return;
+
+    const buildAuditPanel = (title, accent, bg, items) => {
+        const rows = items
+            .map(([head, detail], i) => {
+                const y = 34 + i * 42;
+                return `<rect x="12" y="${y}" width="316" height="34" rx="6" fill="${bg}" stroke="${accent}" stroke-opacity="0.28"/>` +
+                    `<rect x="12" y="${y}" width="4" height="34" rx="2" fill="${accent}"/>` +
+                    `<text x="24" y="${y + 14}" font-size="9" font-weight="700" fill="#111111">${_svgEscape(head)}</text>` +
+                    `<text x="24" y="${y + 27}" font-size="8.2" fill="#475569">${_svgEscape(detail)}</text>`;
+            })
+            .join("");
+        return `<svg class="fig-panel-svg" viewBox="0 0 340 168" role="img" aria-label="${_svgEscape(title)}">
+            <text x="12" y="19" font-size="11" font-weight="700" fill="${accent}">${_svgEscape(title)}</text>
+            ${rows}
+        </svg>`;
+    };
+
+    els.figLeakageAudit.innerHTML =
+        buildAuditPanel("2021 Legacy Notebook Bugs", "#b82d10", "#FEF2F2", [
+            ["1. ds.skip(70k) return value ignored", "Caused 100% train / val / test split overlap"],
+            ["2. X[unshuffled] paired with y[shuffled]", "Randomly scrambled Wide & Deep target labels"],
+            ["3. tape.gradient(mse) omitted model.losses", "Disabled L2 weight decay in AutoRec completely"],
+        ]) +
+        buildAuditPanel("Verified Keras 3 + Browser Pipeline", "#0b7a75", "#F0FDFA", [
+            ["1. Single rng.permutation(N) + chrono splits", "Disjoint 80/10/10, 70/15/15, and leave-last-2"],
+            ["2. Active L2 decay + masked zero-pad attention", "17 unit, identity, & convergence tests guard fixes"],
+            ["3. Parity-checked JSON weight export", "TF2 vs. plain-array browser JS max |Δ| ≤ 1e-4"],
+        ]);
+}
+
+function renderReportFigures() {
+    renderOrderFailureFigure();
+    renderProtocolFlowFigure();
+    renderParetoCurvesFigure();
+    renderLeakageAuditFigure();
+}
+
+function setView(nextView, { updateHash = true, scrollTop = false } = {}) {
+    state.view = nextView === "report" ? "report" : "lab";
+    const isLab = state.view === "lab";
+    if (els.viewLab) els.viewLab.hidden = !isLab;
+    if (els.viewReport) els.viewReport.hidden = isLab;
+
+    if (els.tabViewLab) {
+        els.tabViewLab.classList.toggle("active", isLab);
+        els.tabViewLab.ariaSelected = String(isLab);
+    }
+    if (els.tabViewReport) {
+        els.tabViewReport.classList.toggle("active", !isLab);
+        els.tabViewReport.ariaSelected = String(!isLab);
+    }
+    if (updateHash) {
+        const targetUrl = isLab ? window.location.pathname + window.location.search : "#report";
+        history.replaceState(null, "", targetUrl);
+    }
+    if (scrollTop) {
+        window.scrollTo({ top: 0, behavior: "auto" });
+    }
+    if (isLab && state.data) {
+        requestAnimationFrame(() => renderAll());
+    }
+}
+
 function renderAll() {
-    if (!state.data) return;
+    if (!state.data || state.view !== "lab") return;
     renderSubTabs();
 
     if (els.intuitionBanner) {
@@ -1138,6 +1485,47 @@ function populateSelects() {
 }
 
 function wireEvents() {
+    if (els.tabViewLab) {
+        els.tabViewLab.addEventListener("click", () => setView("lab", { scrollTop: true }));
+    }
+    if (els.tabViewReport) {
+        els.tabViewReport.addEventListener("click", () => setView("report", { scrollTop: true }));
+    }
+    for (const btn of document.querySelectorAll("[data-goto-view]")) {
+        btn.addEventListener("click", () => setView(btn.dataset.gotoView, { scrollTop: true }));
+    }
+    window.addEventListener("hashchange", () => {
+        setView(window.location.hash === "#report" ? "report" : "lab", { updateHash: false });
+    });
+
+    if (els.reverseOrderBtn) {
+        els.reverseOrderBtn.addEventListener("click", () => {
+            if (state.history.length > 1) {
+                state.history = [...state.history].reverse();
+                renderAll();
+            }
+        });
+    }
+    if (els.openReversalLabBtn) {
+        els.openReversalLabBtn.addEventListener("click", () => {
+            if (!state.data) return;
+            const drift = state.data.personas.find((p) => p.id === "drift") || state.data.personas[0];
+            const target =
+                state.data.movies.find((m) => m.title.includes("Princess Bride")) ||
+                state.data.movies[drift.default_target];
+            state.personaId = drift.id;
+            state.history = [...drift.history];
+            state.targetIdx = target.idx;
+            state.mode = "attention";
+            for (const other of els.modeTabs.querySelectorAll(".tab-btn")) {
+                const active = other.dataset.mode === "attention";
+                other.classList.toggle("active", active);
+                other.ariaSelected = String(active);
+            }
+            setView("lab", { scrollTop: true });
+        });
+    }
+
     for (const btn of els.modeTabs.querySelectorAll(".tab-btn")) {
         btn.addEventListener("click", () => {
             state.mode = btn.dataset.mode;
@@ -1211,6 +1599,7 @@ function wireEvents() {
 
 async function init() {
     wireEvents();
+    setView(state.view, { updateHash: false });
     try {
         const res = await fetch(DATA_URL);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -1225,10 +1614,11 @@ async function init() {
 
         populateSelects();
         renderBenchmarkTables();
+        renderReportFigures();
 
         els.status.textContent = `${state.data.meta.dataset} ready`;
         els.status.className = "status-badge";
-        renderAll();
+        setView(state.view, { updateHash: false });
     } catch (err) {
         els.status.textContent = "Failed to load weights";
         els.status.className = "status-badge error";

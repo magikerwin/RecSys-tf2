@@ -7,7 +7,7 @@
     <title>RecSys-tf2 | Kerwin Studio</title>
     <meta name="description" content="Interactive MovieLens recommender workbench running real exported TensorFlow 2 DIN/DIEN attention, feature-cross heatmaps, and latent embeddings directly in the browser." />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='0.5' y='0.5' width='31' height='31' rx='7.5' fill='%232B2266' stroke='%23F5F3FF' stroke-opacity='0.2'/%3E%3Ccircle cx='8.5' cy='12' r='2.8' fill='%2338BDF8'/%3E%3Cpath d='M5.2 20.5 A3.8 3.8 0 0 1 11.8 20.5' fill='%2338BDF8' opacity='0.9'/%3E%3Cg stroke='%23F5F3FF' stroke-opacity='0.42' stroke-width='1.1' stroke-linecap='round'%3E%3Cline x1='12.5' y1='13' x2='15.8' y2='9.8'/%3E%3Cline x1='12.5' y1='15.6' x2='15.8' y2='15.6'/%3E%3Cline x1='12.5' y1='18.2' x2='15.8' y2='21.2'/%3E%3C/g%3E%3Crect x='16.3' y='7' width='11.4' height='4.5' rx='1.5' fill='%23FF5A36'/%3E%3Ccircle cx='25.5' cy='9.25' r='0.95' fill='%23F5F3FF'/%3E%3Crect x='16.3' y='13.3' width='9.7' height='4.2' rx='1.5' fill='%23F5F3FF' opacity='0.9'/%3E%3Crect x='16.3' y='19.3' width='7.4' height='4' rx='1.5' fill='%23F5F3FF' opacity='0.34'/%3E%3C/svg%3E" />
-    <link rel="stylesheet" href="style.css?v=2" />
+    <link rel="stylesheet" href="style.css?v=3" />
 </head>
 
 <body>
@@ -32,11 +32,15 @@
                 <a class="brand-crumb" href="https://magikerwin.github.io/">KERWIN <span>/ RECSYS</span></a>
             </div>
             <div class="top-nav">
-                <a class="nav-link" href="#architecture">Models</a>
+                <div class="view-switch" id="view-switch" role="tablist" aria-label="View mode">
+                    <button type="button" class="view-tab active" role="tab" aria-selected="true" id="tab-view-lab" data-view="lab">Lab</button>
+                    <button type="button" class="view-tab" role="tab" aria-selected="false" id="tab-view-report" data-view="report">Report</button>
+                </div>
                 <a class="nav-link" href="https://github.com/magikerwin/RecSys-tf2" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
             </div>
         </nav>
 
+        <div id="view-lab" class="view-pane">
         <section class="workbench-head" aria-label="Interactive TF2 Model Workbench">
             <div class="head-row">
                 <div>
@@ -49,7 +53,7 @@
 
             <div class="selector-deck">
                 <div class="selector-container">
-                    <span class="selector-label">Lab</span>
+                    <span class="selector-label">Lens</span>
                     <div class="tabs" id="mode-tabs" role="tablist" aria-label="Workbench mode">
                         <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-mode="attention">Attention</button>
                         <button type="button" class="tab-btn" role="tab" aria-selected="false" data-mode="crossing">Crossing</button>
@@ -101,7 +105,10 @@
                     </div>
 
                     <div class="field-group">
-                        <span class="field-label">Edit Watch History (tap to toggle)</span>
+                        <div class="field-head-row">
+                            <span class="field-label">Edit Watch History (tap to toggle)</span>
+                            <button type="button" class="mini-action-btn" id="reverse-order-btn" title="Reverse chronological order of watched movies">⇄ Reverse Order</button>
+                        </div>
                         <div id="history-chips" class="movie-chips"></div>
                     </div>
 
@@ -206,50 +213,167 @@
                     <p class="arch-key"><span class="sym-orange">α<sub>t</sub></span> = match to candidate · <span class="sym-cyan">u′<sub>t</sub></span> = memory update gate</p>
                 </article>
             </div>
+            <div class="section-cta-row">
+                <button type="button" class="ghost-btn" data-goto-view="report">Read Engineering Report &amp; Ablations →</button>
+            </div>
         </section>
+        </div>
 
-        <section class="section-block" id="benchmarks">
-            <div class="section-header">
-                <span class="sec-kicker">03 · MovieLens Benchmark &amp; Quickstart</span>
-                <h2>Verified Evaluation Metrics</h2>
-                <p id="bench-subtitle">Measured on the shared held-out MovieLens-100K splits with Keras 3 / TensorFlow 2.</p>
-            </div>
+        <article id="view-report" class="view-pane report-sheet" hidden aria-label="Engineering Report">
+            <header class="report-hero">
+                <span class="sec-kicker">Engineering Report · MovieLens-100K Verification</span>
+                <h1>Why Recommender Architectures Disagree on the Same Watch History</h1>
+                <p>Six TensorFlow 2.16+ / Keras 3 recommender architectures benchmarked on shared leakage-free MovieLens-100K splits. Every curve, interaction matrix, and sequence gate in this report comes from verified evaluation logs and exported weights running identical forward passes in your browser (max |Δ| ≤ 1e-4).</p>
+            </header>
 
-            <div class="table-scroll">
-                <table class="bench-table" id="bench-rating-table">
-                    <thead>
-                        <tr>
-                            <th>Rating Model</th>
-                            <th class="num">Test RMSE (1-5★)</th>
-                            <th class="num">Test MAE</th>
-                            <th class="num">Params</th>
-                            <th class="num">Infer ms</th>
-                        </tr>
-                    </thead>
-                    <tbody></tbody>
-                </table>
-            </div>
+            <section class="report-section" id="report-failure">
+                <div class="report-row">
+                    <div class="report-main">
+                        <span class="sec-kicker">01 · Failure Mode First</span>
+                        <h2>Order Blindness Under Viewer Taste Drift</h2>
+                        <p>Coarse offline AUC hides a structural blind spot when a viewer shifts interests over time. On the 8-movie <strong>Taste Shift</strong> sequence (four Sci-Fi classics followed by four Comedies), reversing the entire watch history leaves <strong>DIN</strong> completely unchanged (<strong>ΔCTR = 0.00%</strong>) because local activation pools past items as an unordered bag: <code>∑ w(hₜ, q) · hₜ</code>.</p>
+                        <p><strong>DIEN</strong> runs an interest-extractor GRU with auxiliary next-step supervision and scales each recurrent update by candidate similarity (<code>u′ₜ = αₜ · uₜ</code>). Reversing time reorganizes which hidden states dominate the memory gate, shifting both CTR confidence and held-out Top-10 ranking from <strong>0.3312</strong> to <strong>0.3602 NDCG@10 (+8.8%)</strong>.</p>
+                    </div>
+                    <aside class="sidenote">
+                        <span class="sidenote-kicker">Design Tradeoff</span>
+                        <p>Unordered pooling in DIN is intentional for noisy multi-intent shopping sessions—and runs <strong>5.1× faster</strong> per batch (57.5 ms vs. 293.3 ms in DIEN). Sequential AUGRU pays off specifically when chronological drift carries signal.</p>
+                    </aside>
+                </div>
 
-            <div class="table-scroll">
-                <table class="bench-table" id="bench-ctr-table">
-                    <thead>
-                        <tr>
-                            <th>CTR &amp; Ranking Model</th>
-                            <th class="num">Test AUC</th>
-                            <th class="num">LogLoss</th>
-                            <th class="num">HR@10</th>
-                            <th class="num">NDCG@10</th>
-                            <th class="num">Params</th>
-                        </tr>
-                    </thead>
-                    <tbody></tbody>
-                </table>
-            </div>
+                <figure class="report-fig">
+                    <div class="fig-head">
+                        <span class="fig-title">Same 8 watched movies, reversed in time: DIN is order-invariant while DIEN shifts gate mass</span>
+                        <button type="button" class="fig-link-btn" id="open-reversal-lab-btn">Test live in Lab ↗</button>
+                    </div>
+                    <div class="fig-split" id="fig-order-failure"></div>
+                    <figcaption class="fig-caption" id="fig-order-caption">Computed from exported MovieLens-100K DIN and DIEN weights.</figcaption>
+                </figure>
+            </section>
 
-            <pre class="code-strip">pip install -e ".[dev]"
+            <section class="report-section" id="report-protocols">
+                <div class="report-row">
+                    <div class="report-main">
+                        <span class="sec-kicker">02 · Evaluation Protocols &amp; Formulations</span>
+                        <h2>Three Leakage-Free Splits and Bounded Feature Crosses</h2>
+                        <p>Rating autoencoders, tabular regression, and chronological click-through ranking answer different questions. Rather than forcing one leaky split across all six models, <code>recsys/data.py</code> isolates three disjoint protocols—matrix coordinate masking, row-aligned regression, and chronological leave-last-two evaluation with 99 unseen negatives per ranking user.</p>
+                    </div>
+                    <aside class="sidenote">
+                        <span class="sidenote-kicker">Parity Contract</span>
+                        <p>Before writing <code>movielens_studio.json</code>, <code>recsys/benchmark.py</code> asserts plain-array parity for <code>Dice</code>, Keras <code>reset_after=True</code> GRU, bilinear attention, and <code>AUGRU</code> against TensorFlow 2 within <strong>1e-4</strong>.</p>
+                    </aside>
+                </div>
+
+                <div class="report-eq-grid">
+                    <div class="arch-card">
+                        <span class="arch-kicker">AutoRec (2015)</span>
+                        <div class="arch-eq">h(r) = μ + W · σ(V · (<span class="sym-cyan">m</span> ⊙ (r − μ)) + b) + c</div>
+                        <p class="arch-key"><span class="sym-cyan">m</span> = 1 observed, 0 missing · masked MSE + active L2</p>
+                    </div>
+                    <div class="arch-card">
+                        <span class="arch-kicker orange">DCN-v2 Cross (2021)</span>
+                        <div class="arch-eq">x<sub>l+1</sub> = x₀ ⊙ (<span class="sym-orange">W<sub>l</sub></span> x<sub>l</sub> + b<sub>l</sub>) + x<sub>l</sub></div>
+                        <p class="arch-key"><span class="sym-orange">W<sub>l</sub></span> = full-matrix cross block · degree ≤ l + 1</p>
+                    </div>
+                    <div class="arch-card">
+                        <span class="arch-kicker teal">DIEN AUGRU (2019)</span>
+                        <div class="arch-eq"><span class="sym-cyan">u′<sub>t</sub></span> = <span class="sym-orange">α<sub>t</sub></span> · u<sub>t</sub><br />s<sub>t</sub> = (1 − <span class="sym-cyan">u′<sub>t</sub></span>) ⊙ s<sub>t−1</sub> + <span class="sym-cyan">u′<sub>t</sub></span> ⊙ s̃<sub>t</sub></div>
+                        <p class="arch-key"><span class="sym-orange">α<sub>t</sub></span> = bilinear match · <span class="sym-cyan">u′<sub>t</sub></span> = attentional update gate</p>
+                    </div>
+                </div>
+
+                <figure class="report-fig">
+                    <div class="fig-head">
+                        <span class="fig-title">Three leakage-free MovieLens-100K split protocols and learned DCN-v2 field interactions</span>
+                    </div>
+                    <div class="fig-split" id="fig-protocol-flow"></div>
+                    <figcaption class="fig-caption">Left: disjoint matrix, tabular, and chronological ranking splits. Right: normalized Frobenius block norms across 6 feature fields.</figcaption>
+                </figure>
+            </section>
+
+            <section class="report-section" id="report-benchmarks">
+                <div class="report-row">
+                    <div class="report-main">
+                        <span class="sec-kicker">03 · Accuracy, Top-10 Ranking, &amp; Latency Tradeoffs</span>
+                        <h2>Verified MovieLens-100K Evaluation</h2>
+                        <p id="bench-subtitle">Measured on the shared held-out MovieLens-100K splits with Keras 3 / TensorFlow 2.</p>
+                    </div>
+                    <aside class="sidenote">
+                        <span class="sidenote-kicker">Why I-AutoRec Wins</span>
+                        <p>MovieLens-100K has <strong>1,682 items</strong> vs. <strong>943 users</strong>. Modeling items feeds a compact 943-wide vector instead of 1,682, cutting parameters by <strong>44%</strong> (484K vs. 863K) while lowering test RMSE from 0.9483 to <strong>0.9329</strong>.</p>
+                    </aside>
+                </div>
+
+                <figure class="report-fig">
+                    <div class="fig-head">
+                        <span class="fig-title">Top-10 ranking quality vs. batch latency and 40-epoch AutoRec validation trajectories</span>
+                    </div>
+                    <div class="fig-split" id="fig-pareto-curves"></div>
+                    <figcaption class="fig-caption">Plotted directly from held-out MovieLens-100K evaluation logs (250 ranking users × 100 candidates).</figcaption>
+                </figure>
+
+                <div class="table-scroll">
+                    <table class="bench-table" id="bench-rating-table">
+                        <thead>
+                            <tr>
+                                <th>Rating Model</th>
+                                <th class="num">Test RMSE (1-5★)</th>
+                                <th class="num">Test MAE</th>
+                                <th class="num">Params</th>
+                                <th class="num">Infer ms</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <div class="table-scroll">
+                    <table class="bench-table" id="bench-ctr-table">
+                        <thead>
+                            <tr>
+                                <th>CTR &amp; Ranking Model</th>
+                                <th class="num">Test AUC</th>
+                                <th class="num">LogLoss</th>
+                                <th class="num">HR@10</th>
+                                <th class="num">NDCG@10</th>
+                                <th class="num">Params</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="report-section" id="report-audit">
+                <div class="report-row">
+                    <div class="report-main">
+                        <span class="sec-kicker">04 · Five 2021 Bugs Caught &amp; Reproducible CLI</span>
+                        <h2>Auditing Legacy Notebooks Before Benchmarking</h2>
+                        <ul class="report-list">
+                            <li><strong>100% train/test overlap:</strong> <code>dataset.skip()</code> return values were discarded instead of reassigned in <code>Wide_and_Deep_tf2.ipynb</code>.</li>
+                            <li><strong>Feature/target mismatch:</strong> unshuffled feature arrays were paired with shuffled rating targets.</li>
+                            <li><strong>Mislabeled metric:</strong> <code>sqrt(mean(|e|))</code> was logged as RMSE instead of true root mean squared error.</li>
+                            <li><strong>In-place row corruption:</strong> Python <code>random.shuffle()</code> mutated 2D NumPy views inside <code>AutoRec_tf2.ipynb</code>.</li>
+                            <li><strong>Disabled L2 decay:</strong> custom <code>GradientTape</code> omitted <code>model.losses</code>, leaving AutoRec unregularized.</li>
+                        </ul>
+                    </div>
+                    <aside class="sidenote">
+                        <span class="sidenote-kicker">Regression Guards</span>
+                        <p>17 automated tests in <code>tests/</code> lock down mask invariance, active L2 gradients, AUGRU identity behavior, tie-aware ROC-AUC, and end-to-end convergence.</p>
+                    </aside>
+                </div>
+
+                <figure class="report-fig">
+                    <div class="fig-head">
+                        <span class="fig-title">Legacy 2021 split/gradient bugs vs. verified Keras 3 evaluation pipeline</span>
+                    </div>
+                    <div class="fig-split" id="fig-leakage-audit"></div>
+                </figure>
+
+                <pre class="code-strip">pip install -e ".[dev]"
 pytest -v
-python -m recsys.benchmark --dataset ml-100k --epochs 8 --export-web web/data/movielens_studio.json</pre>
-        </section>
+python -m recsys.benchmark --dataset ml-100k --epochs 8 --autorec-epochs 40 --export-web web/data/movielens_studio.json</pre>
+            </section>
+        </article>
 
         <footer class="studio-footer">
             Built by <a href="https://magikerwin.github.io/">Kuan-Ying Huang (Kerwin)</a> ·
@@ -257,7 +381,7 @@ python -m recsys.benchmark --dataset ml-100k --epochs 8 --export-web web/data/mo
         </footer>
     </div>
 
-    <script type="module" src="index.js?v=2"></script>
+    <script type="module" src="index.js?v=3"></script>
 </body>
 
 </html>
