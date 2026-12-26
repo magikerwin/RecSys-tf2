@@ -1295,9 +1295,9 @@ function renderParetoCurvesFigure() {
         .join("");
 
     const styleMap = {
-        "PNN (IPNN)": { label: "IPNN", col: "#575B5F", dx: 8, dy: 3, anchor: "start" },
-        "DCN-v2": { label: "DCN-v2", col: "#9a5b00", dx: 8, dy: -4, anchor: "start" },
-        "Wide & Deep": { label: "Wide&Deep", col: "#0b7a75", dx: 8, dy: 11, anchor: "start" },
+        "PNN (IPNN)": { label: "IPNN", col: "#575B5F", dx: 8, dy: 4, anchor: "start" },
+        "DCN-v2": { label: "DCN-v2", col: "#9a5b00", dx: 0, dy: -9, anchor: "middle" },
+        "Wide & Deep": { label: "Wide&Deep", col: "#0b7a75", dx: 8, dy: 6, anchor: "start" },
         "DIN": { label: "DIN", col: "#b82d10", dx: 8, dy: -5, anchor: "start" },
         "DIEN": { label: "DIEN", col: "#0369a1", dx: -9, dy: -4, anchor: "end" },
     };
@@ -1320,7 +1320,7 @@ function renderParetoCurvesFigure() {
 
     const uAuto = state.data.benchmarks.find((m) => m.model === "U-AutoRec");
     const iAuto = state.data.benchmarks.find((m) => m.model === "I-AutoRec");
-    const rMin = 0.92;
+    const rMin = 0.89;
     const rMax = 1.06;
     const ay = (v) => padT + (1 - (Math.max(rMin, Math.min(rMax, v)) - rMin) / (rMax - rMin)) * ph;
     const ax = (idx, len) => padL + (idx / Math.max(1, len - 1)) * pw;
@@ -1331,7 +1331,7 @@ function renderParetoCurvesFigure() {
     const uBestIdx = uAuto ? uAuto.val_curve.indexOf(Math.min(...uAuto.val_curve)) : 0;
     const iBestIdx = iAuto ? iAuto.val_curve.indexOf(Math.min(...iAuto.val_curve)) : 0;
 
-    const ryTicks = [0.92, 0.96, 1.00, 1.04]
+    const ryTicks = [0.90, 0.94, 0.98, 1.02, 1.06]
         .map((v) => {
             const y = ay(v);
             return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="#E5E7EB" stroke-width="1"/>` +
@@ -1339,17 +1339,22 @@ function renderParetoCurvesFigure() {
         })
         .join("");
 
+    const uDotX = uAuto ? ax(uBestIdx, uAuto.val_curve.length) : 0;
+    const uDotY = uAuto ? ay(uAuto.val_curve[uBestIdx]) : 0;
+    const iDotX = iAuto ? ax(iBestIdx, iAuto.val_curve.length) : 0;
+    const iDotY = iAuto ? ay(iAuto.val_curve[iBestIdx]) : 0;
+
     const panelRight = `<svg class="fig-panel-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="AutoRec 40-epoch validation RMSE trajectories">
         <text x="12" y="18" font-size="11" font-weight="700" fill="#111111">AutoRec 40-epoch val RMSE (1–5★)</text>
         ${ryTicks}
         ${uAuto ? `<polyline points="${toPoly(uAuto.val_curve)}" fill="none" stroke="#575B5F" stroke-width="1.8" stroke-dasharray="4 3"/>` : ""}
         ${iAuto ? `<polyline points="${toPoly(iAuto.val_curve)}" fill="none" stroke="#0b7a75" stroke-width="2.1"/>` : ""}
-        ${uAuto ? `<circle cx="${ax(uBestIdx, uAuto.val_curve.length).toFixed(1)}" cy="${ay(uAuto.val_curve[uBestIdx]).toFixed(1)}" r="3.5" fill="#575B5F"/>` : ""}
-        ${iAuto ? `<circle cx="${ax(iBestIdx, iAuto.val_curve.length).toFixed(1)}" cy="${ay(iAuto.val_curve[iBestIdx]).toFixed(1)}" r="3.5" fill="#0b7a75"/>` : ""}
-        ${iAuto ? `<text x="148" y="162" font-size="8.4" font-weight="700" fill="#0b7a75">I-AutoRec best ${iAuto.val_curve[iBestIdx].toFixed(3)} (−44% params)</text>` : ""}
-        ${uAuto ? `<text x="180" y="128" font-size="8.2" fill="#575B5F">U-AutoRec ${uAuto.val_curve[uBestIdx].toFixed(3)}</text>` : ""}
-        <text x="${padL}" y="${h - 14}" font-size="8.2" fill="#575B5F">Ep 1</text>
-        <text x="${w - padR}" y="${h - 14}" font-size="8.2" fill="#575B5F" text-anchor="end">Ep 40</text>
+        ${uAuto ? `<circle cx="${uDotX.toFixed(1)}" cy="${uDotY.toFixed(1)}" r="3.5" fill="#575B5F"/>` : ""}
+        ${iAuto ? `<circle cx="${iDotX.toFixed(1)}" cy="${iDotY.toFixed(1)}" r="3.5" fill="#0b7a75"/>` : ""}
+        ${uAuto ? `<line x1="${uDotX.toFixed(1)}" y1="${(uDotY - 4).toFixed(1)}" x2="${uDotX.toFixed(1)}" y2="96" stroke="#94A3B8" stroke-width="0.9"/><text x="${uDotX.toFixed(1)}" y="92" font-size="8.2" font-weight="600" fill="#575B5F" text-anchor="middle">U-AutoRec ${uAuto.val_curve[uBestIdx].toFixed(3)}</text>` : ""}
+        ${iAuto ? `<line x1="${iDotX.toFixed(1)}" y1="${(iDotY + 4).toFixed(1)}" x2="${iDotX.toFixed(1)}" y2="152" stroke="#0b7a75" stroke-width="0.9"/><text x="180" y="162" font-size="8.3" font-weight="700" fill="#0b7a75" text-anchor="middle">I-AutoRec best ${iAuto.val_curve[iBestIdx].toFixed(3)} (−44% params)</text>` : ""}
+        <text x="${padL}" y="${padT + ph + 13}" font-size="8.2" fill="#575B5F">Ep 1</text>
+        <text x="${w - padR}" y="${padT + ph + 13}" font-size="8.2" fill="#575B5F" text-anchor="end">Ep 40</text>
         <text x="${padL + pw / 2}" y="${h - 6}" font-size="8.3" fill="#575B5F" text-anchor="middle">Training epoch</text>
     </svg>`;
 
