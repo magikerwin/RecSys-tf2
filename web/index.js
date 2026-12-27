@@ -1,4 +1,4 @@
-const DATA_URL = "./data/movielens_studio.json?v=3";
+const DATA_URL = "./data/movielens_studio.json?v=4";
 
 const GENRE_COLORS = {
     "Sci-Fi": "#38BDF8",
