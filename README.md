@@ -1,10 +1,9 @@
 # <img src="assets/logo.svg" width="28" height="28" align="absmiddle" alt="RecSys-tf2" /> Recommender System Algorithms in TensorFlow 2
 
 [![CI](https://github.com/magikerwin/RecSys-tf2/actions/workflows/ci.yml/badge.svg)](https://github.com/magikerwin/RecSys-tf2/actions/workflows/ci.yml)
+[**Lab →**](https://magikerwin.github.io/RecSys-tf2/?v=4) · [**Report →**](https://magikerwin.github.io/RecSys-tf2/?v=4#report)
 
 > Unofficial TensorFlow 2.16+ / Keras 3 implementations of six classic recommender architectures—from masked collaborative autoencoders to sequential interest evolution—benchmarked on shared leakage-free MovieLens-100K splits. Explore trained DIN/DIEN attention gates, feature-cross heatmaps, and movie embeddings right in your browser!
->
-> **[Launch the Live MovieLens Studio](https://magikerwin.github.io/RecSys-tf2/?v=3)** — switch between **`Lab`** (real-time browser inference on exported TF2 weights) and **[`Report`](https://magikerwin.github.io/RecSys-tf2/?v=3#report)** (failure-mode analysis, split protocols, and Pareto curves).
 
 ![Interactive MovieLens Studio Demo](./assets/web_demo.webp)
 
