@@ -2,7 +2,7 @@
 
 Unofficial implementation of *AutoRec: Autoencoders Meet Collaborative Filtering* (Sedhain et al., WWW 2015) in TensorFlow 2.16+ / Keras 3.
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/magikerwin/RecSys-tf2/blob/main/AutoRec/AutoRec_tf2.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/magikerwin/recsys-tf2/blob/main/AutoRec/AutoRec_tf2.ipynb)
 
 ## Overview
 

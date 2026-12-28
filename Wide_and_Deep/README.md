@@ -2,7 +2,7 @@
 
 Unofficial implementation of *Wide & Deep Learning for Recommender Systems* (Cheng et al., DLRS 2016) in TensorFlow 2.16+ / Keras 3.
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/magikerwin/RecSys-tf2/blob/main/Wide_and_Deep/Wide_and_Deep_tf2.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/magikerwin/recsys-tf2/blob/main/Wide_and_Deep/Wide_and_Deep_tf2.ipynb)
 
 ## Overview
 

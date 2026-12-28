@@ -1,7 +1,7 @@
 # <img src="assets/logo.svg" width="28" height="28" align="absmiddle" alt="RecSys-tf2" /> Recommender System Algorithms in TensorFlow 2
 
-[![CI](https://github.com/magikerwin/RecSys-tf2/actions/workflows/ci.yml/badge.svg)](https://github.com/magikerwin/RecSys-tf2/actions/workflows/ci.yml)
-[**Lab →**](https://magikerwin.github.io/RecSys-tf2/?v=4) · [**Report →**](https://magikerwin.github.io/RecSys-tf2/?v=4#report)
+[![CI](https://github.com/magikerwin/recsys-tf2/actions/workflows/ci.yml/badge.svg)](https://github.com/magikerwin/recsys-tf2/actions/workflows/ci.yml)
+[**Lab →**](https://magikerwin.github.io/recsys-tf2/?v=5) · [**Report →**](https://magikerwin.github.io/recsys-tf2/?v=5#report)
 
 > Unofficial TensorFlow 2.16+ / Keras 3 implementations of six classic recommender architectures—from masked collaborative autoencoders to sequential interest evolution—benchmarked on shared leakage-free MovieLens-100K splits. Explore trained DIN/DIEN attention gates, feature-cross heatmaps, and movie embeddings right in your browser!
 
@@ -115,9 +115,9 @@ Use `--dataset synthetic --epochs 3` for a fast offline run without downloading 
 
 ### Open Standalone Notebooks in Colab
 
-- [AutoRec (`AutoRec/AutoRec_tf2.ipynb`)](https://colab.research.google.com/github/magikerwin/RecSys-tf2/blob/main/AutoRec/AutoRec_tf2.ipynb)
-- [Wide & Deep (`Wide_and_Deep/Wide_and_Deep_tf2.ipynb`)](https://colab.research.google.com/github/magikerwin/RecSys-tf2/blob/main/Wide_and_Deep/Wide_and_Deep_tf2.ipynb)
-- [6-Model Benchmark (`notebooks/RecSys_Benchmark_tf2.ipynb`)](https://colab.research.google.com/github/magikerwin/RecSys-tf2/blob/main/notebooks/RecSys_Benchmark_tf2.ipynb)
+- [AutoRec (`AutoRec/AutoRec_tf2.ipynb`)](https://colab.research.google.com/github/magikerwin/recsys-tf2/blob/main/AutoRec/AutoRec_tf2.ipynb)
+- [Wide & Deep (`Wide_and_Deep/Wide_and_Deep_tf2.ipynb`)](https://colab.research.google.com/github/magikerwin/recsys-tf2/blob/main/Wide_and_Deep/Wide_and_Deep_tf2.ipynb)
+- [6-Model Benchmark (`notebooks/RecSys_Benchmark_tf2.ipynb`)](https://colab.research.google.com/github/magikerwin/recsys-tf2/blob/main/notebooks/RecSys_Benchmark_tf2.ipynb)
 
 ## Key Debugging and Engineering Insights
 
